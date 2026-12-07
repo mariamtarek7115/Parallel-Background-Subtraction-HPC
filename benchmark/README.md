@@ -45,9 +45,9 @@ The programs are then:
 
 | Version | Program | Run from |
 |---|---|---|
-| Sequential | `x64\Release\BG_Sequential.exe` | `BG_Sequential\` |
-| OpenMP | `x64\Release\BG_OpenMP.exe` | `BG_OpenMP\` |
-| MPI | `mpiexec -n <P> x64\Release\BG_MPI.exe` | `BG_MPI\` |
+| Sequential | `..\x64\Release\BG_Sequential.exe` | `BG_Sequential\` |
+| OpenMP | `..\x64\Release\BG_OpenMP.exe` | `BG_OpenMP\` |
+| MPI | `mpiexec -n <P> ..\x64\Release\BG_MPI.exe` | `BG_MPI\` |
 
 ---
 
@@ -146,7 +146,7 @@ Ask **Omar** which OpenMP schedule to use. If he uses `schedule(runtime)`, set i
 
 - **Working folder:** always `cd` into the version's folder before running it.
 
-- **Leftover `OMP_SCHEDULE`** changes OpenMP results silently. Clear it.
+- **Leftover `OMP_SCHEDULE`** silently changes OpenMP **timings**. Clear it. (It must never change the *outputs*; if it does, that's a bug to report to Omar.)
 
 - **Other apps running** (browser, games, updates) make timings noisy. Close them, and keep a laptop **plugged in**.
 

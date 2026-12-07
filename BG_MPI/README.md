@@ -109,7 +109,7 @@ That's why **one `MPI_Scatterv`** can send every process its own block. Masks us
 
 ### Uneven sizes
 
-`numPixels` usually **won't divide evenly** by the process count. Your counts and displacements must handle the leftover pixels. **Test with the `odd_` datasets** (1001×601) and process counts like **3, 5, 7**: none of them divide these sizes evenly.
+`numPixels` usually **won't divide evenly** by the process count. Your counts and displacements must handle the leftover pixels. **Test with the `odd_` datasets** (1001×601) and process counts like **2, 3, 4, 5, 6, 8**: none of them divide 1001 × 601 = 601,601 pixels evenly. (**7 does**, because 1001 = 7 × 11 × 13, so `-n 7` won't test the leftover pixels.)
 
 ---
 
@@ -140,7 +140,7 @@ mpiexec -n 4 ..\x64\Release\BG_MPI.exe ..\Data\Input\xlarge_100 30 4 none 5
 
 1. Run with **`-n 1`** first. The output must match the sequential version exactly.
 
-2. Then `-n 2, 3, 4, 5, 7, 8` on **`odd_50`**. The output must **still** match exactly.
+2. Then `-n 2, 3, 4, 5, 6, 8` on **`odd_50`**. The output must **still** match exactly.
 
 3. Compare with Mi's reference outputs in `Data\Reference\` (once committed), or with Hossam's comparison script.
 
@@ -178,7 +178,7 @@ mpiexec -n 4 ..\x64\Release\BG_MPI.exe ..\Data\Input\xlarge_100 30 4 none 5
 
 - [ ] `MPI_Gatherv` of background and masks to rank 0
 
-- [ ] Output identical to sequential for `-n 1, 2, 3, 4, 5, 7, 8` on `odd_50`
+- [ ] Output identical to sequential for `-n 1, 2, 3, 4, 5, 6, 8` on `odd_50`
 
 - [ ] Report: short MPI section
 

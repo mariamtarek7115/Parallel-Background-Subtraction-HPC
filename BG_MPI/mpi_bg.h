@@ -1,6 +1,8 @@
 #pragma once
 #include "../common/common.h"
 
+// (In MPI, read fs.numFrames / fs.at(p, f) below as your LOCAL equivalents:
+//  fsRoot is empty on ranks other than 0. Same formulas, same results.)
 // The exact formulas (all 3 versions must use these, so outputs match bit for bit):
 //   mean: integer sum of the pixel's values, then
 //         background[p] = (float)sum / (float)fs.numFrames;
