@@ -9,6 +9,7 @@
 #include "common.h"
 
 #include <iostream>
+#include <new>
 #include <msclr/marshal_cppstd.h>
 
 #using <System.dll>
@@ -149,6 +150,13 @@ bool loadFrames(const std::string& folder, FrameSet& out, int maxFrames)
         }
         return true;
     }
+    catch (const std::bad_alloc&)
+    {
+        std::cerr << "[ERROR] Not enough memory to load " << folder
+                  << " (try an x64 build or a smaller dataset)\n";
+        freeFrames(out);
+        return false;
+    }
     catch (Exception^ ex)
     {
         std::cerr << "[ERROR] Loading frames failed: " << marshal_as<std::string>(ex->Message) << "\n";
@@ -192,6 +200,12 @@ bool saveImage(const unsigned char* img, int width, int height, const std::strin
 bool saveResults(const std::string& outputFolder, const FrameSet& fs,
                  const float* background, const unsigned char* masks)
 {
+    if (isNoSave(outputFolder))
+    {
+        std::cout << "[INFO] Output folder is 'none': results not saved.\n";
+        return true;
+    }
+
     const int n = fs.numPixels();
     unsigned char* buf = new unsigned char[n];
     bool ok = true;

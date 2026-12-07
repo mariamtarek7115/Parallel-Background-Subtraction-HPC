@@ -8,8 +8,11 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <cstring>
+#include <cctype>
 #include <iostream>
+#include <sstream>
 
 // ----------------------------------------------------------------------------
 // Helpers
@@ -25,6 +28,14 @@ void extractFrame(const unsigned char* pixelMajor, int numPixels, int numFrames,
 {
     for (int p = 0; p < numPixels; p++)
         out[p] = pixelMajor[(size_t)p * numFrames + f];
+}
+
+bool isNoSave(const std::string& outputFolder)
+{
+    if (outputFolder.size() != 4) return false;
+    std::string s = outputFolder;
+    for (char& c : s) c = (char)std::tolower((unsigned char)c);
+    return s == "none";
 }
 
 std::string folderName(const std::string& path)
@@ -54,18 +65,20 @@ std::string numberedName(const std::string& prefix, int index, const std::string
 // ----------------------------------------------------------------------------
 // Arguments
 // ----------------------------------------------------------------------------
-static void printUsage(const char* exe)
+static void printUsage(const char* exe, std::ostream& out)
 {
-    std::cout
+    out
         << "\nUsage:\n"
         << "  " << exe << " <inputFolder> <TH> <threads> [outputFolder] [repeats]\n\n"
         << "  inputFolder   folder of frames, e.g. ..\\Data\\Input\\large_50\n"
         << "  TH            threshold 0-255\n"
         << "  threads       OpenMP threads (ignored by Sequential; MPI uses mpiexec -n)\n"
         << "  outputFolder  optional, default ..\\Data\\OutPut\\<dataset>_<version>\n"
+        << "                use \"none\" to skip saving (timing-only runs)\n"
         << "  repeats       optional, number of timed runs (default 1)\n\n"
         << "Example:\n"
-        << "  " << exe << " ..\\Data\\Input\\large_50 30 8\n\n";
+        << "  " << exe << " ..\\Data\\Input\\large_50 30 8\n"
+        << "  " << exe << " ..\\Data\\Input\\large_50 30 8 none 5   (benchmark: no saving, 5 runs)\n\n";
 }
 
 // Parses a whole string as an int in [minV, maxV]. Returns false otherwise.
@@ -79,8 +92,13 @@ static bool parseInt(const char* text, int minV, int maxV, int& out)
     return true;
 }
 
-bool parseArgs(int argc, char** argv, Config& cfg, const std::string& version)
+bool parseArgs(int argc, char** argv, Config& cfg, const std::string& version, bool quiet)
 {
+    // In quiet mode, send all messages to a stream that is never printed
+    std::ostringstream sink;
+    std::ostream& out = quiet ? static_cast<std::ostream&>(sink) : std::cout;
+    std::ostream& err = quiet ? static_cast<std::ostream&>(sink) : std::cerr;
+
     cfg = Config();
     cfg.version = version;
     const char* exe = (argc > 0 && argv[0]) ? argv[0] : "program.exe";
@@ -89,13 +107,13 @@ bool parseArgs(int argc, char** argv, Config& cfg, const std::string& version)
                       std::strcmp(argv[1], "--help") == 0 ||
                       std::strcmp(argv[1], "/?") == 0))
     {
-        printUsage(exe);
+        printUsage(exe, out);
         return false;
     }
 
     if (argc == 1)
     {
-        std::cout << "[INFO] No arguments given, using defaults "
+        out << "[INFO] No arguments given, using defaults "
                      "(run with -h to see the options).\n";
     }
 
@@ -103,15 +121,15 @@ bool parseArgs(int argc, char** argv, Config& cfg, const std::string& version)
 
     if (argc >= 3 && !parseInt(argv[2], 0, 255, cfg.threshold))
     {
-        std::cerr << "[ERROR] TH must be a whole number from 0 to 255, got '" << argv[2] << "'\n";
-        printUsage(exe);
+        err << "[ERROR] TH must be a whole number from 0 to 255, got '" << argv[2] << "'\n";
+        printUsage(exe, out);
         return false;
     }
 
     if (argc >= 4 && !parseInt(argv[3], 1, 1024, cfg.numWorkers))
     {
-        std::cerr << "[ERROR] threads must be a whole number from 1 to 1024, got '" << argv[3] << "'\n";
-        printUsage(exe);
+        err << "[ERROR] threads must be a whole number from 1 to 1024, got '" << argv[3] << "'\n";
+        printUsage(exe, out);
         return false;
     }
 
@@ -119,13 +137,13 @@ bool parseArgs(int argc, char** argv, Config& cfg, const std::string& version)
 
     if (argc >= 6 && !parseInt(argv[5], 1, 1000, cfg.repeats))
     {
-        std::cerr << "[ERROR] repeats must be a whole number from 1 to 1000, got '" << argv[5] << "'\n";
-        printUsage(exe);
+        err << "[ERROR] repeats must be a whole number from 1 to 1000, got '" << argv[5] << "'\n";
+        printUsage(exe, out);
         return false;
     }
 
     if (argc > 6)
-        std::cout << "[WARN] Extra arguments after the 5th were ignored.\n";
+        out << "[WARN] Extra arguments after the 5th were ignored.\n";
 
     if (cfg.outputFolder.empty())
         cfg.outputFolder = "..\\Data\\OutPut\\" + folderName(cfg.inputFolder) + "_" + version;
@@ -139,7 +157,8 @@ void printConfig(const Config& cfg)
               << " Version : " << cfg.version << "\n"
               << " Input   : " << cfg.inputFolder << "\n"
               << " TH      : " << cfg.threshold << "\n"
-              << " Workers : " << cfg.numWorkers << "\n"
+              << " Workers : " << (cfg.version == "seq" ? std::string("1 (sequential)")
+                                                    : std::to_string(cfg.numWorkers)) << "\n"
               << " Repeats : " << cfg.repeats << "\n"
               << " Output  : " << cfg.outputFolder << "\n"
               << "----------------------------------------\n";

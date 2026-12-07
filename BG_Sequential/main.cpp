@@ -18,8 +18,14 @@ int main(int argc, char** argv)
     std::cout << "[INFO] Loaded " << fs.numFrames << " frames of "
               << fs.width << "x" << fs.height << "\n";
 
-    float*         background = new float[fs.numPixels()];
-    unsigned char* masks      = new unsigned char[fs.totalSize()];
+    // "()" zero-fills, so the memory is already touched before timing
+    // (same in all 3 versions, keeps the comparison fair)
+    float*         background = new float[fs.numPixels()]();
+    unsigned char* masks      = new unsigned char[fs.totalSize()]();
+
+    // ---- One untimed warm-up run (caches, page mapping, thread pool) ----
+    computeBackground(fs, background);
+    computeMasks(fs, background, cfg.threshold, masks);
 
     // ---- Timed part: ONLY the algorithm ----
     double totalMs = 0.0, bestMs = 1e300;

@@ -3,7 +3,7 @@
 //
 //  Run from the BG_MPI folder (so the default ..\Data paths work), e.g.:
 //    cd BG_MPI
-//    mpiexec -n 4 ..\x64\Debug\BG_MPI.exe ..\Data\Input\odd_50 30 4
+//    mpiexec -n 4 ..\x64\Release\BG_MPI.exe ..\Data\Input\odd_50 30 4
 //  (the process count comes from -n; the <threads> argument is ignored)
 //
 //  Only the root (rank 0) loads frames and saves results.
@@ -26,7 +26,8 @@ int main(int argc, char** argv)
     MPI_Comm_size(MPI_COMM_WORLD, &size);
 
     Config cfg;
-    bool ok = parseArgs(argc, argv, cfg, "mpi");   // every rank parses the same args
+    // every rank parses the same args; only rank 0 prints messages
+    bool ok = parseArgs(argc, argv, cfg, "mpi", rank != 0);
     if (!ok)
     {
         MPI_Finalize();
@@ -46,6 +47,7 @@ int main(int argc, char** argv)
         {
             std::cout << "[INFO] Loaded " << fs.numFrames << " frames of "
                       << fs.width << "x" << fs.height << "\n";
+            // "()" zero-fills, so the memory is already touched before timing
             background = new float[fs.numPixels()]();
             masks      = new unsigned char[fs.totalSize()]();
         }
@@ -62,6 +64,9 @@ int main(int argc, char** argv)
         MPI_Finalize();
         return 1;
     }
+
+    // ---- One untimed warm-up run (same as the other versions) ----
+    mpiCompute(fs, cfg.threshold, background, masks, rank, size);
 
     // ---- Timed part ----
     double totalMs = 0.0, bestMs = 1e300;

@@ -6,10 +6,8 @@
 //    fs.at(p, f)                  = gray value of pixel p in frame f
 //    masks[p * fs.numFrames + f]  = output for pixel p in frame f
 //
-//  IMPORTANT for exact (pixel-by-pixel) matching between the 3 versions:
-//    sum the pixel's values as an INTEGER, then divide once:
-//        background[p] = (float)sum / (float)fs.numFrames;
-//    Omar and Lujayn must compute it the same way.
+//  IMPORTANT: use the exact mean and mask formulas in sequential.h, so all
+//  3 versions give bit-identical outputs.
 // ============================================================================
 #include "sequential.h"
 
@@ -26,6 +24,7 @@ void computeMasks(const FrameSet& fs, const float* background, int threshold,
     // TODO (Mi): 255 where |background[p] - fs.at(p, f)| > threshold, else 0
     (void)background;
     (void)threshold;
-    for (size_t i = 0; i < fs.totalSize(); i++)
-        masks[i] = 0;
+    for (int p = 0; p < fs.numPixels(); p++)
+        for (int f = 0; f < fs.numFrames; f++)
+            masks[(size_t)p * fs.numFrames + f] = 0;
 }
