@@ -1,0 +1,15 @@
+﻿# Visual Studio build and cache files
+.vs/
+Debug/
+Release/
+x64/
+*.user
+*.obj
+*.pdb
+*.ipch
+*.tlog
+*.log
+*.exe
+
+# Program output images
+Data/OutPut/*.png
