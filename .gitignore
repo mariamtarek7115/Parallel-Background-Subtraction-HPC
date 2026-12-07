@@ -1,4 +1,4 @@
-﻿# Visual Studio build and cache files
+# Visual Studio build and cache files (large, machine-specific)
 .vs/
 Debug/
 Release/
@@ -10,8 +10,8 @@ x64/
 *.tlog
 *.log
 *.exe
+*.ilk
 
-# Program output images
-Data/OutPut/*.png
-
-
+# Program outputs (each person generates their own by running)
+Data/OutPut/*
+!Data/OutPut/.gitkeep

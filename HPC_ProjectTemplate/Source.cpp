@@ -1,110 +1,64 @@
+// ============================================================================
+//  Foundation test  (Mt)
+//
+//  Checks that the shared toolbox works:
+//    - reads the arguments
+//    - loads a whole folder of frames (grayscale, pixel-major)
+//    - times a simple pass over all pixels with the shared Timer
+//    - saves the first and last frame as PNG
+//
+//  Run with F5 (defaults to ..\Data\Input\small_10), or with arguments:
+//    HPC_ProjectTemplate.exe ..\Data\Input\xlarge_100 30 4
+// ============================================================================
 #include <iostream>
-#include <math.h>
-#include <stdlib.h>
-#include<string.h>
-#include<msclr\marshal_cppstd.h>
-#include <ctime>// include this header 
-#pragma once
+#include "../common/common.h"
 
-#using <mscorlib.dll>
-#using <System.dll>
-#using <System.Drawing.dll>
-#using <System.Windows.Forms.dll>
-using namespace std;
-using namespace msclr::interop;
-
-int* inputImage(int* w, int* h, System::String^ imagePath) //put the size of image in w & h
+int main(int argc, char** argv)
 {
-	int* input;
+    Config cfg;
+    if (!parseArgs(argc, argv, cfg, "test")) return 1;
+    printConfig(cfg);
 
+    // ---- Load (not timed as part of the algorithm) ----
+    Timer loadTimer;
+    loadTimer.start();
+    FrameSet fs;
+    if (!loadFrames(cfg.inputFolder, fs)) return 1;
+    double loadMs = loadTimer.stopMs();
 
-	int OriginalImageWidth, OriginalImageHeight;
+    std::cout << "[INFO] Loaded " << fs.numFrames << " frames of "
+              << fs.width << "x" << fs.height << " in " << loadMs << " ms ("
+              << fs.totalSize() / (1024.0 * 1024.0) << " MB in memory)\n";
 
-	//*********************************************************Read Image and save it to local arrayss*************************	
-	//Read Image and save it to local arrayss
+    // ---- Timed demo pass: average brightness of every pixel in every frame ----
+    double totalMs = 0.0, bestMs = 1e300;
+    double avgBrightness = 0.0;
+    for (int r = 0; r < cfg.repeats; r++)
+    {
+        Timer t;
+        t.start();
+        unsigned long long sum = 0;
+        size_t n = fs.totalSize();
+        for (size_t i = 0; i < n; i++) sum += fs.data[i];
+        avgBrightness = (double)sum / (double)n;
+        double ms = t.stopMs();
+        totalMs += ms;
+        if (ms < bestMs) bestMs = ms;
+    }
+    std::cout << "[INFO] Average brightness: " << avgBrightness << "\n";
+    std::cout << "[TIME] avg " << totalMs / cfg.repeats << " ms, best " << bestMs << " ms\n";
 
-	System::Drawing::Bitmap BM(imagePath);
+    // ---- Save first and last frame ----
+    unsigned char* img = new unsigned char[fs.numPixels()];
+    extractFrame(fs.data, fs.numPixels(), fs.numFrames, 0, img);
+    saveImage(img, fs.width, fs.height, joinPath(cfg.outputFolder, "first_frame.png"));
+    extractFrame(fs.data, fs.numPixels(), fs.numFrames, fs.numFrames - 1, img);
+    saveImage(img, fs.width, fs.height, joinPath(cfg.outputFolder, "last_frame.png"));
+    delete[] img;
+    std::cout << "[INFO] Saved first_frame.png and last_frame.png to " << cfg.outputFolder << "\n";
 
-	OriginalImageWidth = BM.Width;
-	OriginalImageHeight = BM.Height;
-	*w = BM.Width;
-	*h = BM.Height;
-	int *Red = new int[BM.Height * BM.Width];
-	int *Green = new int[BM.Height * BM.Width];
-	int *Blue = new int[BM.Height * BM.Width];
-	input = new int[BM.Height*BM.Width];
-	for (int i = 0; i < BM.Height; i++)
-	{
-		for (int j = 0; j < BM.Width; j++)
-		{
-			System::Drawing::Color c = BM.GetPixel(j, i);
+    printResultLine(cfg, fs, 1, totalMs / cfg.repeats, bestMs);
 
-			Red[i * BM.Width + j] = c.R;
-			Blue[i * BM.Width + j] = c.B;
-			Green[i * BM.Width + j] = c.G;
-
-			input[i*BM.Width + j] = ((c.R + c.B + c.G) / 3); //gray scale value equals the average of RGB values
-
-		}
-
-	}
-	return input;
+    freeFrames(fs);
+    return 0;
 }
-
-
-void createImage(int* image, int width, int height, int index)
-{
-	System::Drawing::Bitmap MyNewImage(width, height);
-
-
-	for (int i = 0; i < MyNewImage.Height; i++)
-	{
-		for (int j = 0; j < MyNewImage.Width; j++)
-		{
-			//i * OriginalImageWidth + j
-			if (image[i*width + j] < 0)
-			{
-				image[i*width + j] = 0;
-			}
-			if (image[i*width + j] > 255)
-			{
-				image[i*width + j] = 255;
-			}
-			System::Drawing::Color c = System::Drawing::Color::FromArgb(image[i*MyNewImage.Width + j], image[i*MyNewImage.Width + j], image[i*MyNewImage.Width + j]);
-			MyNewImage.SetPixel(j, i, c);
-		}
-	}
-	MyNewImage.Save("..//Data//Output//outputRes" + index + ".png");
-	cout << "result Image Saved " << index << endl;
-}
-
-
-int main()
-{
-	int ImageWidth = 4, ImageHeight = 4;
-
-	int start_s, stop_s, TotalTime = 0;
-
-	System::String^ imagePath;
-	std::string img;
-	img = "..//Data//Input//test.png";
-
-	imagePath = marshal_as<System::String^>(img);
-	int* imageData = inputImage(&ImageWidth, &ImageHeight, imagePath);
-	
-	start_s = clock();
-	/*
-
-	*/
-	stop_s = clock();
-	TotalTime += (stop_s - start_s) / double(CLOCKS_PER_SEC) * 1000;
-	createImage(imageData, ImageWidth, ImageHeight, 1);
-	cout << "time: " << TotalTime << endl;
-
-	free(imageData);
-	return 0;
-
-}
-
-
-
