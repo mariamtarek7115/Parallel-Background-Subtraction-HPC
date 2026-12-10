@@ -27,17 +27,35 @@ void setThreadCount(int threads)
 void computeBackground(const FrameSet& fs, float* background)
 {
     // TODO (Omar): parallel per-pixel mean
+    #pragma omp parallel for schedule(runtime)
     for (int p = 0; p < fs.numPixels(); p++)
-        background[p] = 0.0f;
+	{
+		unsigned int sum = 0;
+        for (int f = 0; f < fs.numFrames; f++)
+            sum += fs.at(p, f);
+        background[p] = (float)sum / (float)fs.numFrames;
+	}
 }
 
 void computeMasks(const FrameSet& fs, const float* background, int threshold,
                   unsigned char* masks)
 {
     // TODO (Omar): parallel mask
-    (void)background;
-    (void)threshold;
+    #pragma omp parallel for schedule(runtime)  
     for (int p = 0; p < fs.numPixels(); p++)
+    {
         for (int f = 0; f < fs.numFrames; f++)
-            masks[(size_t)p * fs.numFrames + f] = 0;
+        {
+            float diff = background[p] - (float)fs.at(p, f);
+			if (diff < 0.0f)
+				diff = -diff;
+            if (diff > (float)threshold) {
+                masks[(size_t)p * fs.numFrames + f] = 255;
+            }
+            else {
+				masks[(size_t)p * fs.numFrames + f] = 0;
+            }
+            
+        }
+    }
 }
