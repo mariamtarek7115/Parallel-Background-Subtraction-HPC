@@ -1,0 +1,17 @@
+﻿implementation,dataset,width,height,frames,threads,threshold,schedule,chunk_size,average_ms,best_ms,notes
+seq,large_50,1280,720,50,1,30,N/A,,148.608,144.571,Sequential baseline; Release x64; 5 repeats
+seq,medium_50,640,480,50,1,30,N/A,,67.307,66.676,Sequential baseline; Release x64; 5 repeats
+omp,large_50,1280,720,50,8,30,runtime_default_unset,,42.469,40.361,OMP_SCHEDULE was unset; runtime schedule policy is not confirmed; exclude from explicit static aggregate
+omp,large_50,1280,720,50,8,30,static,,40.753,37.642,Explicit OMP_SCHEDULE=static; Release x64; 5 repeats
+omp,large_50,1280,720,50,8,30,static,,43.189,41.263,Explicit OMP_SCHEDULE=static; Release x64; 5 repeats
+omp,large_50,1280,720,50,8,30,static,,36.362,35.238,Explicit OMP_SCHEDULE=static; Release x64; 5 repeats
+omp,large_50,1280,720,50,8,30,dynamic,64,34.234,33.561,"OMP_SCHEDULE=dynamic,64; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,256,27.605,26.498,"OMP_SCHEDULE=dynamic,256; initial chunk-size experiment; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,256,27.507,26.116,"OMP_SCHEDULE=dynamic,256; additional run; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,256,33.129,31.705,"OMP_SCHEDULE=dynamic,256; additional run; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,256,33.124,31.71,"OMP_SCHEDULE=dynamic,256; additional run; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,256,33.428,32.144,"OMP_SCHEDULE=dynamic,256; additional run; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,1024,34.409,33.624,"OMP_SCHEDULE=dynamic,1024; Release x64; 5 repeats"
+omp,large_50,1280,720,50,8,30,dynamic,4096,33.072,32.285,"OMP_SCHEDULE=dynamic,4096; Release x64; 5 repeats"
+omp,medium_50,640,480,50,8,30,static,,13.249,12.508,Explicit OMP_SCHEDULE=static; one benchmark invocation; 5 repeats
+omp,medium_50,640,480,50,8,30,dynamic,256,10.215,10.053,"OMP_SCHEDULE=dynamic,256; one benchmark invocation; 5 repeats"
